@@ -9,20 +9,47 @@
     align-items: center;
     gap: 5px;
     transform-origin: right center;
-    transition: transform .18s ease, opacity .18s ease;
+    transition: transform .2s ease, opacity .2s ease;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
 }
 
-/* 收起：小一号、半透明，贴着屏幕边缘当小把手 */
+/* 收起：整个滑出屏幕右侧，一点不留；点到边缘那条缝才会再出来 */
 #pj-widget.pj-docked {
-    transform: scale(.9);
-    opacity: .86;
+    transform: translateX(calc(100% + 14px));
+    opacity: 0;
+    pointer-events: none;
 }
 
-#pj-widget.pj-docked:hover {
+/* 屏幕右边缘的窄把手：收起的爱心点它的位置 */
+#pj-edge {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    width: 8px;
+    height: 22px;
+    z-index: 2599;
+    border-radius: 4px 0 0 4px;
+    background: linear-gradient(to left, rgba(255, 92, 138, .5), rgba(255, 92, 138, .12));
+    opacity: .5;
+    cursor: pointer;
+    transition: opacity .18s ease, transform .18s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#pj-edge:hover,
+#pj-edge:active {
     opacity: 1;
+    transform: translateX(-2px);
+}
+
+/* 爱心已经展开时，把手藏掉，免得和爱心叠在一起 */
+#pj-edge.pj-hidden {
+    opacity: 0;
+    transform: translateX(12px);
+    pointer-events: none;
 }
 
 .pj-menu {
