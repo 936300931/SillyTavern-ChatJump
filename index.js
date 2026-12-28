@@ -4,10 +4,10 @@
  * 右侧屏幕边缘挂一个像素爱心小悬浮窗：
  *   - 收起时只有爱心贴边（26px 宽），不挡视线；
  *   - 点一下爱心展开，出现四个小按钮（点完自动收回）：
- *       ⤒ 第一楼      整段对话回到最顶
+ *       ⤒ 上一层      跳到上面那条消息
  *       ▲ 本楼顶      当前这层长回复的开头
  *       ▼ 本楼底      当前这层长回复的结尾
- *       ⤓ 最新一楼    跳到最新一条回复
+ *       ⤓ 下一层      跳到下面那条消息
  *   - 拖动爱心可以上下挪位置，位置会记住，刷新也在原处。
  * 只做跳转，不读写聊天内容，不消耗任何额度。
  */
@@ -52,12 +52,12 @@ const HEART = [
 
 const COLORS = { h: '#ffc2d4', '#': '#ff5c8a', d: '#d92e63' };
 
-// 跳转图标用方形端点的折线（双尖 = 整段对话首尾，单尖 = 本楼首尾），小尺寸也分得清
+// 跳转图标用方形端点的折线（带箭杆 = 跨楼翻一层，单尖无杆 = 本楼首尾），小尺寸也分得清
 const ICONS = {
-    first: '<path d="M4 8 L8 4 L12 8"/><path d="M4 13 L8 9 L12 13"/>',
+    prev: '<path d="M8 14 L8 5"/><path d="M4 9 L8 5 L12 9"/>',
     mesTop: '<path d="M4 11 L8 6 L12 11"/>',
     mesBottom: '<path d="M4 5 L8 10 L12 5"/>',
-    last: '<path d="M4 3 L8 7 L12 3"/><path d="M4 8 L8 12 L12 8"/>',
+    next: '<path d="M8 2 L8 11"/><path d="M4 7 L8 11 L12 7"/>',
 };
 
 function pixelSvg(grid, unit, colors) {
@@ -158,16 +158,38 @@ function notify(msg) {
     }
 }
 
-function jumpFirst() {
-    const chat = chatEl();
-    if (!chat || !hasChat()) return notify('这里还没有对话');
-    animateScroll(chat, 0);
+/** 当前这层楼在列表里的序号；识别不到就兜底到最新一楼 */
+function currentIndex() {
+    const list = mesList();
+    const mes = currentMes();
+    const i = mes ? list.indexOf(mes) : -1;
+    return i >= 0 ? i : list.length - 1;
 }
 
-function jumpLast() {
+/** 上一层：跳到上面那条消息的开头；已经在第一层就停在最顶 */
+function jumpPrev() {
     const chat = chatEl();
-    if (!chat || !hasChat()) return notify('这里还没有对话');
-    animateScroll(chat, maxScroll(chat));
+    const list = mesList();
+    if (!chat || !list.length) return notify('这里还没有对话');
+    const i = currentIndex();
+    if (i <= 0) {
+        animateScroll(chat, 0);
+        return notify('已经是第一层了');
+    }
+    animateScroll(chat, mesOffset(chat, list[i - 1], 'top'));
+}
+
+/** 下一层：跳到下面那条消息的开头；已经是最新一层就停在最底 */
+function jumpNext() {
+    const chat = chatEl();
+    const list = mesList();
+    if (!chat || !list.length) return notify('这里还没有对话');
+    const i = currentIndex();
+    if (i >= list.length - 1) {
+        animateScroll(chat, maxScroll(chat));
+        return notify('已经是最新一层了');
+    }
+    animateScroll(chat, mesOffset(chat, list[i + 1], 'top'));
 }
 
 function jumpMesTop() {
@@ -176,8 +198,9 @@ function jumpMesTop() {
     const mes = currentMes() || mesList()[0];
     if (!mes) return;
     const target = mesOffset(chat, mes, 'top');
-    // 已经在这层楼开头附近：顺势再往上到第一楼
-    animateScroll(chat, chat.scrollTop <= target + 4 ? 0 : target);
+    // 已经在这层楼开头附近：顺势再往上翻一层
+    if (chat.scrollTop <= target + 4) return jumpPrev();
+    animateScroll(chat, target);
 }
 
 function jumpMesBottom() {
@@ -215,10 +238,10 @@ function scheduleDock() {
 }
 
 const BUTTONS = [
-    { key: 'first', title: '第一楼（对话最顶）', handler: jumpFirst },
+    { key: 'prev', title: '上一层（上面那条消息）', handler: jumpPrev },
     { key: 'mesTop', title: '本楼顶（当前这层的开头）', handler: jumpMesTop },
     { key: 'mesBottom', title: '本楼底（当前这层的结尾）', handler: jumpMesBottom },
-    { key: 'last', title: '最新一楼（对话最底）', handler: jumpLast },
+    { key: 'next', title: '下一层（下面那条消息）', handler: jumpNext },
 ];
 
 function buildWidget() {
