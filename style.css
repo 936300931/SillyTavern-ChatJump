@@ -2,20 +2,18 @@
 
 #pj-widget {
     position: fixed;
-    right: 0;
+    left: 0;
     top: 50%;
     z-index: 2600;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    transform-origin: right center;
+    display: block;
+    transform-origin: center;
     transition: transform .2s ease, opacity .2s ease;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
 }
 
-/* 收起：小一号、半透明，贴着屏幕边缘当小把手（不滑出屏幕，随时看得到） */
+/* 收起：小一号、半透明，停在原处随时能点（不滑走、不缩进边里） */
 #pj-widget.pj-docked {
     transform: scale(.9);
     opacity: .86;
@@ -26,16 +24,32 @@
 }
 
 .pj-menu {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 6px;
     display: flex;
     flex-direction: column;
     gap: 5px;
     transition: opacity .16s ease, transform .16s ease;
 }
 
+/* 爱心离顶部太近时（脚本加 pj-menu-below），四个按钮改成往下弹 */
+#pj-widget.pj-menu-below .pj-menu {
+    bottom: auto;
+    top: 100%;
+    margin-bottom: 0;
+    margin-top: 6px;
+}
+
 #pj-widget.pj-docked .pj-menu {
     opacity: 0;
-    transform: translateX(10px);
+    transform: translateY(8px);
     pointer-events: none;
+}
+
+#pj-widget.pj-menu-below.pj-docked .pj-menu {
+    transform: translateY(-8px);
 }
 
 /* 爱心本身不要底板：只有像素心，透明背景 */
