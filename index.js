@@ -211,7 +211,7 @@ function setDocked(docked) {
 
 function scheduleDock() {
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => setDocked(true), 3500);
+    hideTimer = setTimeout(() => setDocked(true), 5000);
 }
 
 const BUTTONS = [
