@@ -53,4 +53,5 @@ SillyTavern/public/scripts/extensions/third-party/SillyTavern-ChatJump/
 
 ## 更新日志
 
+- **v1.0.1**：自动收回时间从 3.5 秒放宽到 5 秒，手机上点按钮更从容。
 - **v1.0.0**：第一版。像素爱心悬浮窗（13×10 像素图、三档配色、`crispEdges` 关闭抗锯齿）+ 第一楼 / 本楼顶 / 本楼底 / 最新一楼四个跳转；贴边收起、自动收回、拖动记忆位置。
