@@ -1,0 +1,108 @@
+/* 楼层跳转（像素爱心）—— 悬浮窗样式 */
+
+#pj-widget {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    z-index: 2600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transform-origin: right center;
+    transition: transform .18s ease, opacity .18s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+/* 收起：小一号、半透明，贴着屏幕边缘当小把手 */
+#pj-widget.pj-docked {
+    transform: scale(.9);
+    opacity: .86;
+}
+
+#pj-widget.pj-docked:hover {
+    opacity: 1;
+}
+
+.pj-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: opacity .16s ease, transform .16s ease;
+}
+
+#pj-widget.pj-docked .pj-menu {
+    opacity: 0;
+    transform: translateX(10px);
+    pointer-events: none;
+}
+
+.pj-heart {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 7px 6px 6px;
+    margin: 0;
+    border: none;
+    border-radius: 11px 0 0 11px;
+    background: rgba(26, 24, 30, .82);
+    box-shadow: -1px 0 0 rgba(255, 255, 255, .14) inset, 0 1px 5px rgba(0, 0, 0, .45);
+    backdrop-filter: blur(3px);
+    cursor: pointer;
+    line-height: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pj-heart:hover {
+    background: rgba(28, 28, 34, .66);
+}
+
+.pj-heart:active {
+    transform: scale(.94);
+}
+
+.pj-heart svg {
+    filter: drop-shadow(0 0 2px rgba(255, 92, 138, .45));
+}
+
+.pj-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(26, 24, 30, .82);
+    color: #ffa8c2;
+    border: 1px solid rgba(255, 158, 184, .45);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, .45);
+    backdrop-filter: blur(3px);
+    cursor: pointer;
+    line-height: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pj-btn:hover {
+    color: #ffe3ec;
+    background: rgba(58, 40, 50, .9);
+    border-color: rgba(255, 158, 184, .7);
+}
+
+.pj-btn:active {
+    transform: scale(.92);
+}
+
+/* 移动端：爱心略小一点，别挡拇指 */
+@media (max-width: 500px) {
+    .pj-heart {
+        padding: 4px 6px 5px 5px;
+    }
+    .pj-btn {
+        width: 24px;
+        height: 24px;
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "display_name": "楼层跳转（像素爱心）",
+  "loading_order": 40,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "local",
+  "version": "1.0.0",
+  "homePage": "https://github.com/936300931/SillyTavern-ChatJump"
+}
