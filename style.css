@@ -86,29 +86,27 @@
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
 }
 
-/* 四个跳转钮改成像素风：直角、2px 硬描边、硬投影，按下整块下压。
-   底色（深色 / 白色）和箭头颜色由脚本按当前配色写进 --pj-btn-* 变量 */
+/* 四个小圆钮：圆角、线条箭头，底色（深色 / 白色）和颜色由脚本按当前配色写进 --pj-btn-* 变量 */
 .pj-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 27px;
+    height: 27px;
     margin: 0;
     padding: 0;
-    border-radius: 0;
+    border-radius: 50%;
     background: var(--pj-btn-bg, #1a181e);
     color: var(--pj-btn-ink, #ffb3c8);
-    border: 2px solid var(--pj-btn-line, #d92e63);
-    box-shadow: 2px 2px 0 0 var(--pj-btn-shadow, rgba(0, 0, 0, .55));
+    border: 1px solid var(--pj-btn-line, #d92e63);
+    box-shadow: 0 1px 4px var(--pj-btn-shadow, rgba(0, 0, 0, .35));
     cursor: pointer;
     line-height: 0;
-    transition: background .12s ease, transform .06s ease, box-shadow .06s ease;
+    transition: background .12s ease, transform .1s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
 .pj-btn svg {
-    image-rendering: pixelated;
     display: block;
 }
 
@@ -116,10 +114,8 @@
     background: var(--pj-btn-bg2, #332c39);
 }
 
-/* 像素风的按下感：整体挪到投影位置，投影收掉 */
 .pj-btn:active {
-    transform: translate(2px, 2px);
-    box-shadow: none;
+    transform: scale(.92);
 }
 
 /* 移动端：爱心略小一点，别挡拇指 */
@@ -128,10 +124,8 @@
         padding: 2px 3px;
     }
     .pj-btn {
-        width: 26px;
-        height: 26px;
-        border-width: 2px;
-        box-shadow: 2px 2px 0 0 var(--pj-btn-shadow, rgba(0, 0, 0, .55));
+        width: 25px;
+        height: 25px;
     }
 }
 
@@ -208,16 +202,16 @@
     flex: 0 0 auto;
     min-width: 56px;
     padding: 4px 10px;
-    border-radius: 0;
-    border: 2px solid var(--SmartThemeBorderColor, rgba(0, 0, 0, .25));
+    border-radius: 6px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(0, 0, 0, .25));
     background: transparent;
-    box-shadow: 2px 2px 0 0 rgba(0, 0, 0, .18);
+    box-shadow: none;
     cursor: pointer;
 }
 
 .pj-settings .pj-seg button[aria-pressed="true"] {
     border-color: rgba(90, 120, 160, .95);
-    box-shadow: 2px 2px 0 0 rgba(90, 120, 160, .45);
+    box-shadow: inset 0 0 0 1px rgba(90, 120, 160, .55);
     font-weight: 700;
 }
 
