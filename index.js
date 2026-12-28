@@ -22,6 +22,7 @@ const EDGE_ID = 'pj-edge';   // 收起后露在屏幕边缘的极窄把手（点
 const defaultSettings = {
     y: 0.5,         // 悬浮窗垂直位置：0 顶部 ~ 1 底部（占视口高度比例）
     docked: true,   // 是否收起贴边
+    hintShown: false, // 是否已经提示过「爱心收起在哪」
 };
 
 function getSettings() {
@@ -231,7 +232,7 @@ function applyPosition(el) {
     el.style.top = top + 'px';
     if (edgeHandle) {
         // 把手比爱心矮一截，垂直居中对着爱心，看起来像从屏幕边上露出来的一条缝
-        edgeHandle.style.top = Math.max(4, top - 11) + 'px';
+        edgeHandle.style.top = Math.max(4, top - 10) + 'px';
     }
 }
 
@@ -309,6 +310,13 @@ function buildWidget() {
     widget.classList.toggle('pj-docked', s.docked !== false);
     edgeHandle.classList.toggle('pj-hidden', s.docked === false);
     applyPosition(widget);
+
+    // 第一次装好时提示一句，免得以为插件没反应
+    if (!s.hintShown) {
+        s.hintShown = true;
+        saveSettingsDebounced();
+        setTimeout(() => notify('爱心收在屏幕最右边那条粉色小条里，点一下它就滑出来'), 1500);
+    }
 
     /* 爱心：轻点展开/收起，拖动改位置 */
     let dragging = false;
