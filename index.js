@@ -87,53 +87,12 @@ const THEMES = {
 
 let activeTheme = 'pink';
 
-// 跳转按钮的箭头也用像素格子画（7×9，'#' = 有像素）：
-// 带箭杆 = 跨楼翻一层，只有三角 = 本楼首尾
+// 跳转图标用折线（带箭杆 = 跨楼翻一层，单尖无杆 = 本楼首尾），小尺寸也分得清
 const ICONS = {
-    prev: [
-        '...#...',
-        '..###..',
-        '.#####.',
-        '#######',
-        '...#...',
-        '...#...',
-        '...#...',
-        '...#...',
-        '...#...',
-    ],
-    mesTop: [
-        '.......',
-        '.......',
-        '.......',
-        '...#...',
-        '..###..',
-        '.#####.',
-        '#######',
-        '.......',
-        '.......',
-    ],
-    mesBottom: [
-        '.......',
-        '.......',
-        '.......',
-        '#######',
-        '.#####.',
-        '..###..',
-        '...#...',
-        '.......',
-        '.......',
-    ],
-    next: [
-        '...#...',
-        '...#...',
-        '...#...',
-        '...#...',
-        '...#...',
-        '#######',
-        '.#####.',
-        '..###..',
-        '...#...',
-    ],
+    prev: '<path d="M8 14 L8 5"/><path d="M4 9 L8 5 L12 9"/>',
+    mesTop: '<path d="M4 11 L8 6 L12 11"/>',
+    mesBottom: '<path d="M4 5 L8 10 L12 5"/>',
+    next: '<path d="M8 2 L8 11"/><path d="M4 7 L8 11 L12 7"/>',
 };
 
 function pixelSvg(grid, unit, colors) {
@@ -156,20 +115,10 @@ function heartSvg(unit, themeName) {
     return pixelSvg(HEART, unit, THEMES[key].colors);
 }
 
-// 像素箭头：填充色走 currentColor，所以换配色 / 换底色只要改 CSS 变量
+// 线条箭头：颜色走 currentColor，所以换配色 / 换底色只要改 CSS 变量
 function iconSvg(name) {
-    const grid = ICONS[name] || ICONS.mesTop;
-    const unit = 2;
-    const w = grid[0].length * unit;
-    const h = grid.length * unit;
-    let rects = '';
-    grid.forEach((row, y) => {
-        for (let x = 0; x < row.length; x++) {
-            if (row[x] !== '#') continue;
-            rects += `<rect x="${x * unit}" y="${y * unit}" width="${unit}" height="${unit}"/>`;
-        }
-    });
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+    const paths = ICONS[name] || ICONS.mesTop;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${paths}</svg>`;
 }
 
 /* 跳转按钮跟着爱心一起换色；底色可切深色 / 白色 */
