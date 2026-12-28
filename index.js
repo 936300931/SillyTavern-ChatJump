@@ -23,6 +23,7 @@ const defaultSettings = {
     y: 0.5,         // 垂直位置：0 顶部 ~ 1 底部（占可移动范围的比例）
     docked: true,   // 是否收起
     posVer: 2,      // 位置格式版本（v1 只能上下挪，v2 可随意拖到屏幕任意位置）
+    opacity: 42,    // 收起时的透明度（10~100）
 };
 
 function getSettings() {
@@ -246,6 +247,7 @@ function applyPosition(el) {
     const l = limits(el);
     const left = Math.min(l.maxLeft, Math.max(0, (s.x ?? 1) * l.maxLeft));
     const top = l.topMin + Math.min(1, Math.max(0, s.y ?? .5)) * l.maxTop;
+    el.style.right = 'auto';   // 关键：left / right 同时存在时宽度会被压扁，爱心可能被挤到屏幕外
     el.style.left = left + 'px';
     el.style.top = top + 'px';
 }
@@ -259,6 +261,27 @@ function savePosition(el) {
     s.x = l.maxLeft > 0 && isFinite(left) ? Math.min(1, Math.max(0, left / l.maxLeft)) : s.x;
     s.y = l.maxTop > 0 && isFinite(top) ? Math.min(1, Math.max(0, (top - l.topMin) / l.maxTop)) : s.y;
     saveSettingsDebounced();
+}
+
+/** 元素是否已经不在可视区域内（找不到了） */
+function isLost(el) {
+    const r = el.getBoundingClientRect();
+    const vw = window.innerWidth || 400;
+    const vh = window.innerHeight || 800;
+    if (!r.width || !r.height) return true;
+    return r.right < 6 || r.left > vw - 6 || r.bottom < 6 || r.top > vh - 6;
+}
+
+/** 把爱心放回右上角（默认位置） */
+function resetPosition() {
+    const s = getSettings();
+    s.x = 1;
+    s.y = 0.16;
+    s.docked = true;
+    saveSettingsDebounced();
+    if (!widget) return;
+    applyPosition(widget);
+    widget.classList.add('pj-docked');
 }
 
 function setDocked(docked) {
@@ -322,8 +345,12 @@ function buildWidget() {
     document.body.appendChild(widget);
 
     const s = getSettings();
+    widget.style.setProperty('--pj-docked-opacity', Math.min(1, Math.max(.1, (s.opacity ?? 42) / 100)));
     widget.classList.toggle('pj-docked', s.docked !== false);
     applyPosition(widget);
+
+    /* 万一位置算出来在屏幕外（旧样式缓存、从别的机型同步设置等），直接复位，别让人找不到 */
+    if (isLost(widget)) resetPosition();
 
     /* 爱心：轻点展开/收起，拖动改位置 */
     let dragging = false;
@@ -396,6 +423,63 @@ function buildWidget() {
     window.addEventListener('resize', () => applyPosition(widget));
 }
 
+/* ---------------- 设置面板 ---------------- */
+
+function buildSettingsUI() {
+    if (document.getElementById('pj-settings')) return;
+    const host = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
+    if (!host) return;
+
+    const box = document.createElement('details');
+    box.id = 'pj-settings';
+    box.className = 'pj-settings';
+    box.open = true;   // 默认展开，找不到爱心时能马上看到「闪一下 / 复位」
+    box.innerHTML = `
+        <summary>楼层跳转（像素爱心）</summary>
+        <div class="pj-body">
+            <label class="pj-row">收起时透明度 <span class="pj-val">42</span>%</label>
+            <input id="pj-opacity" type="range" min="10" max="100" step="5" value="42" />
+            <div class="pj-btns">
+                <button id="pj-blink" type="button">闪一下</button>
+                <button id="pj-reset" type="button">复位到右上角</button>
+            </div>
+            <small>爱心可以拖到屏幕任意位置。找不到时点「闪一下」或「复位」。</small>
+        </div>`;
+
+    host.appendChild(box);
+
+    const slider = box.querySelector('#pj-opacity');
+    const val = box.querySelector('.pj-val');
+    const s = getSettings();
+    const cur = Math.min(100, Math.max(10, s.opacity ?? 42));
+    slider.value = String(cur);
+    val.textContent = String(cur);
+
+    slider.addEventListener('input', () => {
+        const v = Math.min(100, Math.max(10, Number(slider.value) || 42));
+        val.textContent = String(v);
+        const st = getSettings();
+        st.opacity = v;
+        if (widget) widget.style.setProperty('--pj-docked-opacity', String(v / 100));
+        saveSettingsDebounced();
+    });
+
+    box.querySelector('#pj-blink').addEventListener('click', () => {
+        if (!widget) return;
+        if (isLost(widget)) resetPosition();
+        setDocked(false);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => setDocked(true), 1600);
+    });
+
+    box.querySelector('#pj-reset').addEventListener('click', () => {
+        if (!widget) return;
+        resetPosition();
+        notify('爱心已复位到屏幕右上角');
+    });
+}
+
 jQuery(function () {
     buildWidget();
+    buildSettingsUI();
 });
