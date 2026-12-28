@@ -2,7 +2,7 @@
  * 楼层跳转（像素爱心）—— SillyTavern 第三方扩展
  *
  * 右侧屏幕边缘挂一个像素爱心小悬浮窗：
- *   - 收起时只有爱心贴边（26px 宽），不挡视线；
+ *   - 收起时只有爱心贴边（略微缩小、半透明），不挡视线；
  *   - 点一下爱心展开，出现四个小按钮（点完自动收回）：
  *       ⤒ 上一层      跳到上面那条消息
  *       ▲ 本楼顶      当前这层长回复的开头
@@ -17,12 +17,10 @@ import { saveSettingsDebounced } from '../../../../script.js';
 
 const MODULE_NAME = 'chat-jump';
 const WIDGET_ID = 'pj-widget';
-const EDGE_ID = 'pj-edge';   // 收起后露在屏幕边缘的极窄把手（点它把爱心叫出来）
 
 const defaultSettings = {
     y: 0.5,         // 悬浮窗垂直位置：0 顶部 ~ 1 底部（占视口高度比例）
     docked: true,   // 是否收起贴边
-    hintShown: false, // 是否已经提示过「爱心收起在哪」
 };
 
 function getSettings() {
@@ -223,17 +221,12 @@ function jumpMesBottom() {
 
 let hideTimer = 0;
 let widget = null;
-let edgeHandle = null;
 
 function applyPosition(el) {
     const s = getSettings();
     const h = window.innerHeight || 800;
     const top = Math.min(h - 60, Math.max(8, s.y * h));
     el.style.top = top + 'px';
-    if (edgeHandle) {
-        // 把手比爱心矮一截，垂直居中对着爱心，看起来像从屏幕边上露出来的一条缝
-        edgeHandle.style.top = Math.max(4, top - 10) + 'px';
-    }
 }
 
 function setDocked(docked) {
@@ -241,7 +234,6 @@ function setDocked(docked) {
     s.docked = docked;
     if (!widget) return;
     widget.classList.toggle('pj-docked', docked);
-    if (edgeHandle) edgeHandle.classList.toggle('pj-hidden', !docked);
     saveSettingsDebounced();
 }
 
@@ -291,32 +283,9 @@ function buildWidget() {
     widget.appendChild(heart);
     document.body.appendChild(widget);
 
-    /* 屏幕边缘的极窄把手：收起时爱心整个滑出屏幕，只剩这条缝，点它把爱心叫回来 */
-    edgeHandle = document.createElement('div');
-    edgeHandle.id = EDGE_ID;
-    edgeHandle.title = '点一下展开楼层跳转';
-    edgeHandle.setAttribute('role', 'button');
-    edgeHandle.setAttribute('aria-label', '展开楼层跳转');
-    document.body.appendChild(edgeHandle);
-
-    edgeHandle.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setDocked(false);
-        scheduleDock();
-    });
-
     const s = getSettings();
     widget.classList.toggle('pj-docked', s.docked !== false);
-    edgeHandle.classList.toggle('pj-hidden', s.docked === false);
     applyPosition(widget);
-
-    // 第一次装好时提示一句，免得以为插件没反应
-    if (!s.hintShown) {
-        s.hintShown = true;
-        saveSettingsDebounced();
-        setTimeout(() => notify('爱心收在屏幕最右边那条粉色小条里，点一下它就滑出来'), 1500);
-    }
 
     /* 爱心：轻点展开/收起，拖动改位置 */
     let dragging = false;
