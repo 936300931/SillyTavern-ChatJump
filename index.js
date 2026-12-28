@@ -23,7 +23,9 @@ const defaultSettings = {
     y: 0.5,         // 垂直位置：0 顶部 ~ 1 底部（占可移动范围的比例）
     docked: true,   // 是否收起
     posVer: 2,      // 位置格式版本（v1 只能上下挪，v2 可随意拖到屏幕任意位置）
-    opacity: 42,    // 收起时的透明度（10~100）
+    opacity: 70,    // 收起时的透明度（10~100）
+    theme: 'pink',  // 爱心配色
+    paletteVer: 2,  // 配色/透明度格式版本
 };
 
 function getSettings() {
@@ -37,6 +39,12 @@ function getSettings() {
     if (s.posVer !== 2) {
         s.x = 1;
         s.posVer = 2;
+    }
+    if (s.paletteVer !== 2) {
+        // 老版本的 42% 太淡，统一抬到 70%；顺便补上默认配色
+        s.opacity = 70;
+        s.theme = s.theme || 'pink';
+        s.paletteVer = 2;
     }
     return s;
 }
@@ -57,7 +65,18 @@ const HEART = [
     '......d......',
 ];
 
-const COLORS = { h: '#ffc2d4', '#': '#ff5c8a', d: '#d92e63' };
+// 可切换的配色：h = 高光，'#' = 主色，d = 暗部
+const THEMES = {
+    pink:   { label: '粉色',  colors: { h: '#ffc2d4', '#': '#ff5c8a', d: '#d92e63' } },
+    blue:   { label: '淡蓝',  colors: { h: '#d8ecff', '#': '#78c2ff', d: '#4a93d6' } },
+    black:  { label: '黑色',  colors: { h: '#7a7a7a', '#': '#2b2b2b', d: '#111111' } },
+    white:  { label: '白色',  colors: { h: '#ffffff', '#': '#f4f4f4', d: '#cfcfcf' } },
+    red:    { label: '红色',  colors: { h: '#ffbcbc', '#': '#ff3b30', d: '#c21b12' } },
+    green:  { label: '绿色',  colors: { h: '#cdf7da', '#': '#3ecf7a', d: '#1f8a4c' } },
+    yellow: { label: '黄色',  colors: { h: '#fff6c2', '#': '#ffd23f', d: '#d9a300' } },
+};
+
+let activeTheme = 'pink';
 
 // 跳转图标用方形端点的折线（带箭杆 = 跨楼翻一层，单尖无杆 = 本楼首尾），小尺寸也分得清
 const ICONS = {
@@ -82,8 +101,9 @@ function pixelSvg(grid, unit, colors) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 
-function heartSvg(unit) {
-    return pixelSvg(HEART, unit, COLORS);
+function heartSvg(unit, themeName) {
+    const key = THEMES[themeName] ? themeName : (THEMES[activeTheme] ? activeTheme : 'pink');
+    return pixelSvg(HEART, unit, THEMES[key].colors);
 }
 
 function iconSvg(name) {
@@ -303,6 +323,20 @@ function scheduleDock() {
     hideTimer = setTimeout(() => setDocked(true), 5000);
 }
 
+/** 切换爱心配色 */
+function applyTheme(name) {
+    const s = getSettings();
+    const key = THEMES[name] ? name : 'pink';
+    s.theme = key;
+    activeTheme = key;
+    saveSettingsDebounced();
+    if (!widget) return;
+    for (const k of Object.keys(THEMES)) widget.classList.remove('pj-theme-' + k);
+    widget.classList.add('pj-theme-' + key);
+    const heart = widget.querySelector('.pj-heart');
+    if (heart) heart.innerHTML = heartSvg(2, key);
+}
+
 const BUTTONS = [
     { key: 'prev', title: '上一层（上面那条消息）', handler: jumpPrev },
     { key: 'mesTop', title: '本楼顶（当前这层的开头）', handler: jumpMesTop },
@@ -338,7 +372,8 @@ function buildWidget() {
     heart.className = 'pj-heart';
     heart.title = '楼层跳转（可上下拖动）';
     heart.setAttribute('aria-label', '楼层跳转');
-    heart.innerHTML = heartSvg(2);
+    activeTheme = THEMES[getSettings().theme] ? getSettings().theme : 'pink';
+    heart.innerHTML = heartSvg(2, activeTheme);
 
     widget.appendChild(menu);
     widget.appendChild(heart);
@@ -346,6 +381,7 @@ function buildWidget() {
 
     const s = getSettings();
     widget.style.setProperty('--pj-docked-opacity', Math.min(1, Math.max(.1, (s.opacity ?? 42) / 100)));
+    widget.classList.add('pj-theme-' + activeTheme);
     widget.classList.toggle('pj-docked', s.docked !== false);
     applyPosition(widget);
 
@@ -437,8 +473,10 @@ function buildSettingsUI() {
     box.innerHTML = `
         <summary>楼层跳转（像素爱心）</summary>
         <div class="pj-body">
-            <label class="pj-row">收起时透明度 <span class="pj-val">42</span>%</label>
-            <input id="pj-opacity" type="range" min="10" max="100" step="5" value="42" />
+            <label class="pj-row">爱心颜色</label>
+            <div class="pj-swatches"></div>
+            <label class="pj-row">收起时透明度 <span class="pj-val">70</span>%</label>
+            <input id="pj-opacity" type="range" min="10" max="100" step="5" value="70" />
             <div class="pj-btns">
                 <button id="pj-blink" type="button">闪一下</button>
                 <button id="pj-reset" type="button">复位到右上角</button>
@@ -450,13 +488,39 @@ function buildSettingsUI() {
 
     const slider = box.querySelector('#pj-opacity');
     const val = box.querySelector('.pj-val');
+    const swatches = box.querySelector('.pj-swatches');
     const s = getSettings();
-    const cur = Math.min(100, Math.max(10, s.opacity ?? 42));
+
+    // 配色按钮
+    for (const [key, theme] of Object.entries(THEMES)) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pj-swatch';
+        b.title = theme.label;
+        b.setAttribute('aria-label', theme.label);
+        b.dataset.theme = key;
+        b.style.background = theme.colors['#'];
+        b.addEventListener('click', () => {
+            applyTheme(key);
+            syncSwatches();
+        });
+        swatches.appendChild(b);
+    }
+
+    function syncSwatches() {
+        const cur = getSettings().theme || 'pink';
+        swatches.querySelectorAll('.pj-swatch').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.theme === cur));
+        });
+    }
+    syncSwatches();
+
+    const cur = Math.min(100, Math.max(10, s.opacity ?? 70));
     slider.value = String(cur);
     val.textContent = String(cur);
 
     slider.addEventListener('input', () => {
-        const v = Math.min(100, Math.max(10, Number(slider.value) || 42));
+        const v = Math.min(100, Math.max(10, Number(slider.value) || 70));
         val.textContent = String(v);
         const st = getSettings();
         st.opacity = v;
