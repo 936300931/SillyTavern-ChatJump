@@ -13,14 +13,16 @@
     touch-action: none;
 }
 
-/* 收起：小一号、半透明，停在原处随时能点（不滑走、不缩进边里） */
+/* 收起：小一号、更淡，停在原处随时能点（不滑走、不缩进边里） */
 #pj-widget.pj-docked {
     transform: scale(.9);
-    opacity: .86;
+    opacity: .42;
 }
 
-#pj-widget.pj-docked:hover {
-    opacity: 1;
+/* 手指/鼠标靠近时再淡回来一点，方便确认它在哪 */
+#pj-widget.pj-docked:hover,
+#pj-widget.pj-docked:active {
+    opacity: .95;
 }
 
 .pj-menu {
