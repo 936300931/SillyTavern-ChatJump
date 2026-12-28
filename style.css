@@ -32,7 +32,7 @@
     margin-bottom: 6px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     transition: opacity .16s ease, transform .16s ease;
 }
 
@@ -86,33 +86,40 @@
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
 }
 
-/* 四个小圆钮仍用深色底，否则浅底主题下箭头看不清；不用毛玻璃，避免滚动时反复重绘 */
+/* 四个跳转钮改成像素风：直角、2px 硬描边、硬投影，按下整块下压。
+   底色（深色 / 白色）和箭头颜色由脚本按当前配色写进 --pj-btn-* 变量 */
 .pj-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     margin: 0;
     padding: 0;
-    border-radius: 50%;
-    background: rgba(26, 24, 30, .9);
-    color: #ffa8c2;
-    border: 1px solid rgba(255, 158, 184, .45);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+    border-radius: 0;
+    background: var(--pj-btn-bg, #1a181e);
+    color: var(--pj-btn-ink, #ffb3c8);
+    border: 2px solid var(--pj-btn-line, #d92e63);
+    box-shadow: 2px 2px 0 0 var(--pj-btn-shadow, rgba(0, 0, 0, .55));
     cursor: pointer;
     line-height: 0;
+    transition: background .12s ease, transform .06s ease, box-shadow .06s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
-.pj-btn:hover {
-    color: #ffe3ec;
-    background: rgba(58, 40, 50, .95);
-    border-color: rgba(255, 158, 184, .7);
+.pj-btn svg {
+    image-rendering: pixelated;
+    display: block;
 }
 
+.pj-btn:hover {
+    background: var(--pj-btn-bg2, #332c39);
+}
+
+/* 像素风的按下感：整体挪到投影位置，投影收掉 */
 .pj-btn:active {
-    transform: scale(.92);
+    transform: translate(2px, 2px);
+    box-shadow: none;
 }
 
 /* 移动端：爱心略小一点，别挡拇指 */
@@ -121,8 +128,10 @@
         padding: 2px 3px;
     }
     .pj-btn {
-        width: 24px;
-        height: 24px;
+        width: 26px;
+        height: 26px;
+        border-width: 2px;
+        box-shadow: 2px 2px 0 0 var(--pj-btn-shadow, rgba(0, 0, 0, .55));
     }
 }
 
@@ -187,6 +196,29 @@
 .pj-swatches .pj-swatch[aria-pressed="true"] {
     border-color: rgba(255, 255, 255, .95);
     box-shadow: 0 0 0 2px rgba(90, 120, 160, .95);
+}
+
+/* 设置面板里的「深色 / 白色」分段按钮 */
+.pj-settings .pj-seg {
+    display: flex;
+    gap: 6px;
+}
+
+.pj-settings .pj-seg button {
+    flex: 0 0 auto;
+    min-width: 56px;
+    padding: 4px 10px;
+    border-radius: 0;
+    border: 2px solid var(--SmartThemeBorderColor, rgba(0, 0, 0, .25));
+    background: transparent;
+    box-shadow: 2px 2px 0 0 rgba(0, 0, 0, .18);
+    cursor: pointer;
+}
+
+.pj-settings .pj-seg button[aria-pressed="true"] {
+    border-color: rgba(90, 120, 160, .95);
+    box-shadow: 2px 2px 0 0 rgba(90, 120, 160, .45);
+    font-weight: 700;
 }
 
 /* 白/黄爱心在浅色主题下靠深一点的投影勾边，黑爱心用浅投影 */
