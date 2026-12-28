@@ -25,6 +25,7 @@ const defaultSettings = {
     posVer: 2,      // 位置格式版本（v1 只能上下挪，v2 可随意拖到屏幕任意位置）
     opacity: 70,    // 收起时的透明度（10~100）
     theme: 'pink',  // 爱心配色
+    btnBg: 'dark',  // 跳转按钮底色：dark 深色 / light 白色
     paletteVer: 2,  // 配色/透明度格式版本
 };
 
@@ -66,24 +67,73 @@ const HEART = [
 ];
 
 // 可切换的配色：h = 高光，'#' = 主色，d = 暗部
+// btn：跳转按钮跟着一起换色；ink = 深色底上的箭头色，inkLight = 白底上的箭头色，line = 描边
 const THEMES = {
-    pink:   { label: '粉色',  colors: { h: '#ffc2d4', '#': '#ff5c8a', d: '#d92e63' } },
-    blue:   { label: '淡蓝',  colors: { h: '#d8ecff', '#': '#78c2ff', d: '#4a93d6' } },
-    black:  { label: '黑色',  colors: { h: '#7a7a7a', '#': '#2b2b2b', d: '#111111' } },
-    white:  { label: '白色',  colors: { h: '#ffffff', '#': '#f4f4f4', d: '#cfcfcf' } },
-    red:    { label: '红色',  colors: { h: '#ffbcbc', '#': '#ff3b30', d: '#c21b12' } },
-    green:  { label: '绿色',  colors: { h: '#cdf7da', '#': '#3ecf7a', d: '#1f8a4c' } },
-    yellow: { label: '黄色',  colors: { h: '#fff6c2', '#': '#ffd23f', d: '#d9a300' } },
+    pink:   { label: '粉色', colors: { h: '#ffc2d4', '#': '#ff5c8a', d: '#d92e63' },
+              btn: { ink: '#ffb3c8', inkLight: '#d63a72', line: '#d92e63', lineLight: '#d92e63' } },
+    blue:   { label: '淡蓝', colors: { h: '#d8ecff', '#': '#78c2ff', d: '#4a93d6' },
+              btn: { ink: '#a5d8ff', inkLight: '#2f7fd0', line: '#4a93d6', lineLight: '#4a93d6' } },
+    black:  { label: '黑色', colors: { h: '#7a7a7a', '#': '#2b2b2b', d: '#111111' },
+              btn: { ink: '#ededed', inkLight: '#2b2b2b', line: '#5e5e5e', lineLight: '#2b2b2b' } },
+    white:  { label: '白色', colors: { h: '#ffffff', '#': '#f4f4f4', d: '#cfcfcf' },
+              btn: { ink: '#ffffff', inkLight: '#6b7178', line: '#8a9095', lineLight: '#b0b5ba' } },
+    red:    { label: '红色', colors: { h: '#ffbcbc', '#': '#ff3b30', d: '#c21b12' },
+              btn: { ink: '#ff9a90', inkLight: '#c21b12', line: '#c21b12', lineLight: '#c21b12' } },
+    green:  { label: '绿色', colors: { h: '#cdf7da', '#': '#3ecf7a', d: '#1f8a4c' },
+              btn: { ink: '#7ce8a8', inkLight: '#1f8a4c', line: '#1f8a4c', lineLight: '#1f8a4c' } },
+    yellow: { label: '黄色', colors: { h: '#fff6c2', '#': '#ffd23f', d: '#d9a300' },
+              btn: { ink: '#ffe07a', inkLight: '#a37b00', line: '#d9a300', lineLight: '#b89100' } },
 };
 
 let activeTheme = 'pink';
 
-// 跳转图标用方形端点的折线（带箭杆 = 跨楼翻一层，单尖无杆 = 本楼首尾），小尺寸也分得清
+// 跳转按钮的箭头也用像素格子画（7×9，'#' = 有像素）：
+// 带箭杆 = 跨楼翻一层，只有三角 = 本楼首尾
 const ICONS = {
-    prev: '<path d="M8 14 L8 5"/><path d="M4 9 L8 5 L12 9"/>',
-    mesTop: '<path d="M4 11 L8 6 L12 11"/>',
-    mesBottom: '<path d="M4 5 L8 10 L12 5"/>',
-    next: '<path d="M8 2 L8 11"/><path d="M4 7 L8 11 L12 7"/>',
+    prev: [
+        '...#...',
+        '..###..',
+        '.#####.',
+        '#######',
+        '...#...',
+        '...#...',
+        '...#...',
+        '...#...',
+        '...#...',
+    ],
+    mesTop: [
+        '.......',
+        '.......',
+        '.......',
+        '...#...',
+        '..###..',
+        '.#####.',
+        '#######',
+        '.......',
+        '.......',
+    ],
+    mesBottom: [
+        '.......',
+        '.......',
+        '.......',
+        '#######',
+        '.#####.',
+        '..###..',
+        '...#...',
+        '.......',
+        '.......',
+    ],
+    next: [
+        '...#...',
+        '...#...',
+        '...#...',
+        '...#...',
+        '...#...',
+        '#######',
+        '.#####.',
+        '..###..',
+        '...#...',
+    ],
 };
 
 function pixelSvg(grid, unit, colors) {
@@ -106,8 +156,40 @@ function heartSvg(unit, themeName) {
     return pixelSvg(HEART, unit, THEMES[key].colors);
 }
 
+// 像素箭头：填充色走 currentColor，所以换配色 / 换底色只要改 CSS 变量
 function iconSvg(name) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${ICONS[name]}</svg>`;
+    const grid = ICONS[name] || ICONS.mesTop;
+    const unit = 2;
+    const w = grid[0].length * unit;
+    const h = grid.length * unit;
+    let rects = '';
+    grid.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+            if (row[x] !== '#') continue;
+            rects += `<rect x="${x * unit}" y="${y * unit}" width="${unit}" height="${unit}"/>`;
+        }
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+
+/* 跳转按钮跟着爱心一起换色；底色可切深色 / 白色 */
+function applyButtonStyle() {
+    if (!widget) return;
+    const t = THEMES[activeTheme] || THEMES.pink;
+    const light = getSettings().btnBg === 'light';
+    const st = widget.style;
+    st.setProperty('--pj-btn-bg', light ? '#ffffff' : '#1a181e');
+    st.setProperty('--pj-btn-bg2', light ? '#f0eee7' : '#332c39');
+    st.setProperty('--pj-btn-line', light ? t.btn.lineLight : t.btn.line);
+    st.setProperty('--pj-btn-ink', light ? t.btn.inkLight : t.btn.ink);
+    st.setProperty('--pj-btn-shadow', light ? 'rgba(0, 0, 0, .3)' : 'rgba(0, 0, 0, .55)');
+}
+
+function setBtnBg(mode) {
+    const s = getSettings();
+    s.btnBg = mode === 'light' ? 'light' : 'dark';
+    saveSettingsDebounced();
+    applyButtonStyle();
 }
 
 /* ---------------- 滚动 ---------------- */
@@ -335,6 +417,7 @@ function applyTheme(name) {
     widget.classList.add('pj-theme-' + key);
     const heart = widget.querySelector('.pj-heart');
     if (heart) heart.innerHTML = heartSvg(2, key);
+    applyButtonStyle();
 }
 
 const BUTTONS = [
@@ -383,6 +466,7 @@ function buildWidget() {
     widget.style.setProperty('--pj-docked-opacity', Math.min(1, Math.max(.1, (s.opacity ?? 42) / 100)));
     widget.classList.add('pj-theme-' + activeTheme);
     widget.classList.toggle('pj-docked', s.docked !== false);
+    applyButtonStyle();
     applyPosition(widget);
 
     /* 万一位置算出来在屏幕外（旧样式缓存、从别的机型同步设置等），直接复位，别让人找不到 */
@@ -473,8 +557,13 @@ function buildSettingsUI() {
     box.innerHTML = `
         <summary>楼层跳转（像素爱心）</summary>
         <div class="pj-body">
-            <label class="pj-row">爱心颜色</label>
+            <label class="pj-row">爱心颜色（跳转按钮同步）</label>
             <div class="pj-swatches"></div>
+            <label class="pj-row">跳转按钮底色</label>
+            <div class="pj-seg" id="pj-btnbg">
+                <button type="button" data-mode="dark">深色</button>
+                <button type="button" data-mode="light">白色</button>
+            </div>
             <label class="pj-row">收起时透明度 <span class="pj-val">70</span>%</label>
             <input id="pj-opacity" type="range" min="10" max="100" step="5" value="70" />
             <div class="pj-btns">
@@ -514,6 +603,22 @@ function buildSettingsUI() {
         });
     }
     syncSwatches();
+
+    // 按钮底色：深色 / 白色
+    const seg = box.querySelector('#pj-btnbg');
+    function syncSeg() {
+        const mode = getSettings().btnBg === 'light' ? 'light' : 'dark';
+        seg.querySelectorAll('button').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+        });
+    }
+    seg.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+            setBtnBg(b.dataset.mode);
+            syncSeg();
+        });
+    });
+    syncSeg();
 
     const cur = Math.min(100, Math.max(10, s.opacity ?? 70));
     slider.value = String(cur);
