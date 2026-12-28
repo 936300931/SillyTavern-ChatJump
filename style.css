@@ -16,7 +16,7 @@
 /* 收起：小一号、更淡，停在原处随时能点（不滑走、不缩进边里） */
 #pj-widget.pj-docked {
     transform: scale(.9);
-    opacity: .42;
+    opacity: var(--pj-docked-opacity, .42);
 }
 
 /* 手指/鼠标靠近时再淡回来一点，方便确认它在哪 */
@@ -124,4 +124,43 @@
         width: 24px;
         height: 24px;
     }
+}
+
+/* 扩展设置面板里的小块 */
+.pj-settings summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 4px 0;
+}
+
+.pj-settings .pj-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0 6px;
+}
+
+.pj-settings .pj-row {
+    display: block;
+    margin: 0;
+}
+
+.pj-settings .pj-val {
+    font-weight: 600;
+}
+
+.pj-settings .pj-btns {
+    display: flex;
+    gap: 6px;
+}
+
+.pj-settings .pj-btns button {
+    flex: 1;
+    padding: 4px 6px;
+    cursor: pointer;
+}
+
+.pj-settings small {
+    opacity: .75;
+    line-height: 1.4;
 }
