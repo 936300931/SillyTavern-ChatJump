@@ -19,8 +19,10 @@ const MODULE_NAME = 'chat-jump';
 const WIDGET_ID = 'pj-widget';
 
 const defaultSettings = {
-    y: 0.5,         // 悬浮窗垂直位置：0 顶部 ~ 1 底部（占视口高度比例）
-    docked: true,   // 是否收起贴边
+    x: 1,           // 水平位置：0 贴左边 ~ 1 贴右边（占可移动范围的比例）
+    y: 0.5,         // 垂直位置：0 顶部 ~ 1 底部（占可移动范围的比例）
+    docked: true,   // 是否收起
+    posVer: 2,      // 位置格式版本（v1 只能上下挪，v2 可随意拖到屏幕任意位置）
 };
 
 function getSettings() {
@@ -30,6 +32,10 @@ function getSettings() {
     const s = extension_settings[MODULE_NAME];
     for (const key of Object.keys(defaultSettings)) {
         if (s[key] === undefined) s[key] = defaultSettings[key];
+    }
+    if (s.posVer !== 2) {
+        s.x = 1;
+        s.posVer = 2;
     }
     return s;
 }
@@ -222,11 +228,37 @@ function jumpMesBottom() {
 let hideTimer = 0;
 let widget = null;
 
+/** 可移动范围的尺寸：左右 0 ~ maxLeft，上下 8 ~ maxTop+8 */
+function limits(el) {
+    const vw = window.innerWidth || 400;
+    const vh = window.innerHeight || 800;
+    const w = el.offsetWidth || 34;
+    const h = el.offsetHeight || 26;
+    return {
+        maxLeft: Math.max(0, vw - w - 8),
+        topMin: 8,
+        maxTop: Math.max(0, vh - h - 16),
+    };
+}
+
 function applyPosition(el) {
     const s = getSettings();
-    const h = window.innerHeight || 800;
-    const top = Math.min(h - 60, Math.max(8, s.y * h));
+    const l = limits(el);
+    const left = Math.min(l.maxLeft, Math.max(0, (s.x ?? 1) * l.maxLeft));
+    const top = l.topMin + Math.min(1, Math.max(0, s.y ?? .5)) * l.maxTop;
+    el.style.left = left + 'px';
     el.style.top = top + 'px';
+}
+
+/** 记住当前位置（存成可移动范围的比例，换机型/转屏都在合理位置） */
+function savePosition(el) {
+    const l = limits(el);
+    const left = parseFloat(el.style.left);
+    const top = parseFloat(el.style.top);
+    const s = getSettings();
+    s.x = l.maxLeft > 0 && isFinite(left) ? Math.min(1, Math.max(0, left / l.maxLeft)) : s.x;
+    s.y = l.maxTop > 0 && isFinite(top) ? Math.min(1, Math.max(0, (top - l.topMin) / l.maxTop)) : s.y;
+    saveSettingsDebounced();
 }
 
 function setDocked(docked) {
@@ -234,6 +266,12 @@ function setDocked(docked) {
     s.docked = docked;
     if (!widget) return;
     widget.classList.toggle('pj-docked', docked);
+    if (!docked) {
+        // 爱心离顶部太近时，四个按钮改成向下弹，不然会跑出屏幕
+        const r = widget.getBoundingClientRect();
+        const need = 4 * 27 + 3 * 5 + 14;
+        widget.classList.toggle('pj-menu-below', r.top < need);
+    }
     saveSettingsDebounced();
 }
 
@@ -290,7 +328,9 @@ function buildWidget() {
     /* 爱心：轻点展开/收起，拖动改位置 */
     let dragging = false;
     let moved = false;
+    let startX = 0;
     let startY = 0;
+    let startLeft = 0;
     let startTop = 0;
     let pointerId = 0;
 
@@ -299,20 +339,27 @@ function buildWidget() {
         pointerId = e.pointerId;
         dragging = true;
         moved = false;
+        startX = e.clientX;
         startY = e.clientY;
-        startTop = widget.getBoundingClientRect().top;
+        // 用已经写进 style 的数值，避开收起态 scale(.9) 带来的 1~2px 偏差
+        const r = widget.getBoundingClientRect();
+        startLeft = parseFloat(widget.style.left);
+        startTop = parseFloat(widget.style.top);
+        if (!isFinite(startLeft)) startLeft = r.left;
+        if (!isFinite(startTop)) startTop = r.top;
         heart.setPointerCapture?.(e.pointerId);
         clearTimeout(hideTimer);
     });
 
     heart.addEventListener('pointermove', (e) => {
         if (!dragging || e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        if (!moved && Math.abs(dy) > 3) moved = true;
+        if (!moved && Math.abs(dx) + Math.abs(dy) > 4) moved = true;
         if (!moved) return;
-        const h = window.innerHeight || 800;
-        const top = Math.min(h - 60, Math.max(8, startTop + dy));
-        widget.style.top = top + 'px';
+        const l = limits(widget);
+        widget.style.left = Math.min(l.maxLeft, Math.max(0, startLeft + dx)) + 'px';
+        widget.style.top = Math.min(l.topMin + l.maxTop, Math.max(l.topMin, startTop + dy)) + 'px';
     });
 
     const endDrag = (e) => {
@@ -320,10 +367,7 @@ function buildWidget() {
         dragging = false;
         heart.releasePointerCapture?.(pointerId);
         if (moved) {
-            const h = window.innerHeight || 800;
-            const s2 = getSettings();
-            s2.y = Math.min(1, Math.max(0, widget.getBoundingClientRect().top / h));
-            saveSettingsDebounced();
+            savePosition(widget);
             applyPosition(widget);
             scheduleDock();
             return;
