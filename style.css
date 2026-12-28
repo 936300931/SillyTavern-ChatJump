@@ -16,7 +16,7 @@
 /* 收起：小一号、更淡，停在原处随时能点（不滑走、不缩进边里） */
 #pj-widget.pj-docked {
     transform: scale(.9);
-    opacity: var(--pj-docked-opacity, .42);
+    opacity: var(--pj-docked-opacity, .7);
 }
 
 /* 手指/鼠标靠近时再淡回来一点，方便确认它在哪 */
@@ -163,4 +163,38 @@
 .pj-settings small {
     opacity: .75;
     line-height: 1.4;
+}
+
+/* 配色按钮 */
+.pj-swatches {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pj-swatches .pj-swatch {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 0, 0, .18);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pj-swatches .pj-swatch[aria-pressed="true"] {
+    border-color: rgba(255, 255, 255, .95);
+    box-shadow: 0 0 0 2px rgba(90, 120, 160, .95);
+}
+
+/* 白/黄爱心在浅色主题下靠深一点的投影勾边，黑爱心用浅投影 */
+#pj-widget.pj-theme-white .pj-heart svg,
+#pj-widget.pj-theme-yellow .pj-heart svg {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, .6)) drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+}
+
+#pj-widget.pj-theme-black .pj-heart svg {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)) drop-shadow(0 0 1px rgba(255, 255, 255, .25));
 }
