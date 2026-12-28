@@ -109,8 +109,12 @@ function animateScroll(el, to, ms = 400) {
     const target = Math.min(maxScroll(el), Math.max(0, to));
     const from = el.scrollTop;
     const delta = target - from;
+    // 酒馆/浏览器可能给聊天窗设了 scroll-behavior:smooth，会跟逐帧赋值打架，看起来一顿一顿
+    const prevBehavior = el.style.scrollBehavior || '';
+    el.style.scrollBehavior = 'auto';
     if (Math.abs(delta) < 1) {
         el.scrollTop = target;
+        el.style.scrollBehavior = prevBehavior;
         return;
     }
     const token = ++lastAnim;
@@ -121,6 +125,7 @@ function animateScroll(el, to, ms = 400) {
         const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
         el.scrollTop = from + delta * e;
         if (p < 1) requestAnimationFrame(step);
+        else el.style.scrollBehavior = prevBehavior;
     }
     requestAnimationFrame(step);
 }

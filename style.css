@@ -38,34 +38,39 @@
     pointer-events: none;
 }
 
+/* 爱心本身不要底板：只有像素心，透明背景 */
 .pj-heart {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 5px 7px 6px 6px;
     margin: 0;
+    padding: 2px 4px;
     border: none;
-    border-radius: 11px 0 0 11px;
-    background: rgba(26, 24, 30, .82);
-    box-shadow: -1px 0 0 rgba(255, 255, 255, .14) inset, 0 1px 5px rgba(0, 0, 0, .45);
-    backdrop-filter: blur(3px);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     cursor: pointer;
     line-height: 0;
+    opacity: .92;
+    transition: transform .16s ease, opacity .16s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
 .pj-heart:hover {
-    background: rgba(28, 28, 34, .66);
+    opacity: 1;
+    transform: scale(1.08);
 }
 
 .pj-heart:active {
     transform: scale(.94);
 }
 
+/* 只给小图一个很淡的投影，保证浅色主题下也看得出轮廓（静态，不参与滚动重绘） */
 .pj-heart svg {
-    filter: drop-shadow(0 0 2px rgba(255, 92, 138, .45));
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35));
 }
 
+/* 四个小圆钮仍用深色底，否则浅底主题下箭头看不清；不用毛玻璃，避免滚动时反复重绘 */
 .pj-btn {
     display: flex;
     align-items: center;
@@ -74,13 +79,11 @@
     height: 26px;
     margin: 0;
     padding: 0;
-    border: none;
     border-radius: 50%;
-    background: rgba(26, 24, 30, .82);
+    background: rgba(26, 24, 30, .9);
     color: #ffa8c2;
     border: 1px solid rgba(255, 158, 184, .45);
-    box-shadow: 0 1px 5px rgba(0, 0, 0, .45);
-    backdrop-filter: blur(3px);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
     cursor: pointer;
     line-height: 0;
     -webkit-tap-highlight-color: transparent;
@@ -88,7 +91,7 @@
 
 .pj-btn:hover {
     color: #ffe3ec;
-    background: rgba(58, 40, 50, .9);
+    background: rgba(58, 40, 50, .95);
     border-color: rgba(255, 158, 184, .7);
 }
 
@@ -99,7 +102,7 @@
 /* 移动端：爱心略小一点，别挡拇指 */
 @media (max-width: 500px) {
     .pj-heart {
-        padding: 4px 6px 5px 5px;
+        padding: 2px 3px;
     }
     .pj-btn {
         width: 24px;
