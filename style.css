@@ -22,33 +22,48 @@
     pointer-events: none;
 }
 
-/* 屏幕右边缘的窄把手：收起的爱心点它的位置 */
+/* 屏幕右边缘的把手：收起的爱心点它的位置。做成实心粉色小条 + 白色小箭头，
+   任何主题下都一眼能找到，但只占 10×44px */
 #pj-edge {
     position: fixed;
     right: 0;
     top: 50%;
-    width: 8px;
-    height: 22px;
-    z-index: 2599;
-    border-radius: 4px 0 0 4px;
-    background: linear-gradient(to left, rgba(255, 92, 138, .5), rgba(255, 92, 138, .12));
-    opacity: .5;
+    width: 10px;
+    height: 44px;
+    z-index: 2601;
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(180deg, #ff7ba0 0%, #ff5c8a 55%, #f04a7b 100%);
+    box-shadow: -1px 0 6px rgba(255, 92, 138, .45), inset 1px 0 0 rgba(255, 255, 255, .55);
+    opacity: .92;
     cursor: pointer;
     transition: opacity .18s ease, transform .18s ease;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
 
+/* 白色左向小箭头，提示“往里点” */
+#pj-edge::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    border-left: 1.5px solid rgba(255, 255, 255, .95);
+    border-bottom: 1.5px solid rgba(255, 255, 255, .95);
+    transform: translateY(-50%) rotate(45deg);
+}
+
 #pj-edge:hover,
 #pj-edge:active {
     opacity: 1;
-    transform: translateX(-2px);
+    transform: translateX(-3px);
 }
 
 /* 爱心已经展开时，把手藏掉，免得和爱心叠在一起 */
 #pj-edge.pj-hidden {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateX(14px);
     pointer-events: none;
 }
 
