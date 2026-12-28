@@ -4,7 +4,9 @@
     position: fixed;
     left: 0;
     top: 50%;
-    z-index: 2600;
+    /* 酒馆顶栏 #top-bar / #top-settings-holder 是 3005，抽屉面板 4000，弹窗 10000；
+       这里默认 3999：能盖住顶栏，又不会挡住抽屉和弹窗。想再往上可以改 --pj-z（如 9999） */
+    z-index: var(--pj-z, 3999);
     display: block;
     transform-origin: center;
     transition: transform .2s ease, opacity .2s ease;
