@@ -17,6 +17,7 @@ import { saveSettingsDebounced } from '../../../../script.js';
 
 const MODULE_NAME = 'chat-jump';
 const WIDGET_ID = 'pj-widget';
+const EDGE_ID = 'pj-edge';   // 收起后露在屏幕边缘的极窄把手（点它把爱心叫出来）
 
 const defaultSettings = {
     y: 0.5,         // 悬浮窗垂直位置：0 顶部 ~ 1 底部（占视口高度比例）
@@ -221,12 +222,17 @@ function jumpMesBottom() {
 
 let hideTimer = 0;
 let widget = null;
+let edgeHandle = null;
 
 function applyPosition(el) {
     const s = getSettings();
     const h = window.innerHeight || 800;
     const top = Math.min(h - 60, Math.max(8, s.y * h));
     el.style.top = top + 'px';
+    if (edgeHandle) {
+        // 把手比爱心矮一截，垂直居中对着爱心，看起来像从屏幕边上露出来的一条缝
+        edgeHandle.style.top = Math.max(4, top - 11) + 'px';
+    }
 }
 
 function setDocked(docked) {
@@ -234,6 +240,7 @@ function setDocked(docked) {
     s.docked = docked;
     if (!widget) return;
     widget.classList.toggle('pj-docked', docked);
+    if (edgeHandle) edgeHandle.classList.toggle('pj-hidden', !docked);
     saveSettingsDebounced();
 }
 
@@ -283,8 +290,24 @@ function buildWidget() {
     widget.appendChild(heart);
     document.body.appendChild(widget);
 
+    /* 屏幕边缘的极窄把手：收起时爱心整个滑出屏幕，只剩这条缝，点它把爱心叫回来 */
+    edgeHandle = document.createElement('div');
+    edgeHandle.id = EDGE_ID;
+    edgeHandle.title = '点一下展开楼层跳转';
+    edgeHandle.setAttribute('role', 'button');
+    edgeHandle.setAttribute('aria-label', '展开楼层跳转');
+    document.body.appendChild(edgeHandle);
+
+    edgeHandle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDocked(false);
+        scheduleDock();
+    });
+
     const s = getSettings();
     widget.classList.toggle('pj-docked', s.docked !== false);
+    edgeHandle.classList.toggle('pj-hidden', s.docked === false);
     applyPosition(widget);
 
     /* 爱心：轻点展开/收起，拖动改位置 */
@@ -324,6 +347,7 @@ function buildWidget() {
             const s2 = getSettings();
             s2.y = Math.min(1, Math.max(0, widget.getBoundingClientRect().top / h));
             saveSettingsDebounced();
+            applyPosition(widget);
             scheduleDock();
             return;
         }
